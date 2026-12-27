@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-canvas: #f5f6f4;
+  --color-surface: #ffffff;
+  --color-surface-muted: #ecefe9;
+  --color-border-hairline: #dfe4df;
+  --color-ink: #1a221e;
+  --color-ink-secondary: #4a5751;
+  --color-ink-muted: #68756f;
+  --color-turf: #1b5e3c;
+  --color-turf-hover: #14482e;
+  --color-turf-soft: #eaf2ed;
+  --color-danger: #b42318;
+  --color-danger-soft: #fef3f2;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+    /* Prevent Android Chrome pull-to-refresh from accidentally reloading the SPA during scroll */
+    overscroll-behavior-y: none;
+  }
+
+  /* Prevent iOS auto-zoom when focusing inputs on mobile */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Scroll lock applied to body while full-screen modal/editor is open */
+body.sheet-scroll-locked {
+  overflow: hidden;
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  overscroll-behavior: none;
+}
+
+.sheet-scroll-region {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.text-balance {
+  text-wrap: balance;
+}

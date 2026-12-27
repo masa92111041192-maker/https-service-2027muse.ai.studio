@@ -1,0 +1,6 @@
+{
+  "name": "芝展開シミュレーター",
+  "description": "JRA芝レース専用の展開予測・シミュレーションおよび馬プロフィール管理アプリ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
