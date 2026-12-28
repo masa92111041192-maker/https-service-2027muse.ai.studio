@@ -64,7 +64,20 @@ const STYLE_SCORES: Record<string, number> = {
 
 function scoreOf(map: Record<string, number>, label: string): number | null {
   const key = label.trim();
-  return key in map ? map[key] : null;
+  if (key in map) return map[key];
+  // 複合ラベル（例: 先行差し、差し追込、普通二の足ある）は含まれる語の平均で評価する
+  const found = Object.keys(map).filter((k) => key.includes(k));
+  // 「二の足ある」が「ある」等と重ならないよう長い語を優先し、部分重複を除く
+  const picked: string[] = [];
+  for (const k of found.sort((a, b) => b.length - a.length)) {
+    if (!picked.some((p) => p.includes(k))) picked.push(k);
+  }
+  if (picked.length === 0) return null;
+  return picked.reduce((sum, k) => sum + map[k], 0) / picked.length;
+}
+
+function styleIncludes(label: string, style: string): boolean {
+  return label.split(/[・/／、,\s]+/).some((part) => part === style) || label.trim() === style;
 }
 
 export function assessEntry(entry: RaceEntry): EntryAssessment {
@@ -106,10 +119,10 @@ export function assessEntry(entry: RaceEntry): EntryAssessment {
 export function extractEscapeCandidates(assessments: EntryAssessment[]): EntryAssessment[] {
   // 脚質「逃げ」を最優先。いなければ先行かつスタート速い馬を候補に挙げるが、
   // 1頭に確定させず候補として複数返す。材料がなければ空（未確認）。
-  const nige = assessments.filter((a) => a.styleLabel === '逃げ');
+  const nige = assessments.filter((a) => styleIncludes(a.styleLabel, '逃げ'));
   if (nige.length > 0) return nige;
   return assessments.filter(
-    (a) => a.styleLabel === '先行' && (a.startDashScore ?? 0) >= 4,
+    (a) => styleIncludes(a.styleLabel, '先行') && (a.startDashScore ?? 0) >= 4,
   );
 }
 
@@ -132,12 +145,13 @@ export function buildFormation(
     } else if (a.styleScore === null) {
       // 脚質未確認・カスタム脚質はスタートだけで分類しない。
       a.group = '未確認';
-    } else if (a.styleLabel === '先行') {
-      // スタート未確認でも先行は先行集団。既知で極端に遅い場合のみ中団。
+    } else if (a.styleScore >= 3.5) {
+      // 先行（複合ラベル含む）。スタート未確認でも先行集団。極端に遅い場合のみ中団。
       a.group = a.startDashScore !== null && a.startDashScore <= 1 ? '中団' : '先行集団';
-    } else if (a.styleLabel === '差し') {
+    } else if (a.styleScore >= 2) {
+      // 差し〜先行差し・差し追込などの中間
       a.group = a.startDashScore !== null && a.startDashScore <= 1 ? '後方' : '中団';
-    } else if (a.styleLabel === '追込') {
+    } else if (a.styleScore >= 1) {
       a.group = '後方';
     } else if (a.earlyScore === null) {
       a.group = '未確認';
@@ -162,8 +176,8 @@ export function assessPace(
 ): PaceAssessment {
   const reasons: string[] = [];
   const known = assessments.filter((a) => a.styleScore !== null);
-  const trueEscape = assessments.filter((a) => a.styleLabel === '逃げ');
-  const front = assessments.filter((a) => a.styleLabel === '先行');
+  const trueEscape = assessments.filter((a) => styleIncludes(a.styleLabel, '逃げ'));
+  const front = assessments.filter((a) => (a.styleScore ?? 0) >= 3.5 && !styleIncludes(a.styleLabel, '逃げ'));
   const frontCount = front.length;
   const fastFront = front.filter((a) => (a.startDashScore ?? 0) >= 4);
   const unknownStartFront = front.filter((a) => a.startDashScore === null).length;
