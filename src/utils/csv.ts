@@ -6,8 +6,9 @@ import type {
   HorseProfile,
   HorseProfileDraft,
 } from '../types/racing';
+import { renameType, splitStyle } from './normalize';
 
-const CSV_HEADERS = ['馬名', '脚質', 'スタートダッシュ', 'タイプ', 'メモ'] as const;
+const CSV_HEADERS = ['馬名', '脚質', 'スタートダッシュ', 'タイプ', 'メモ', '進出・捲り'] as const;
 
 function escapeCsvCell(value: string): string {
   const needsQuote = /[",\r\n]/.test(value);
@@ -23,7 +24,7 @@ export function buildHorsesCsv(horses: HorseProfile[]): string {
   rows.push(CSV_HEADERS.map(escapeCsvCell).join(','));
   for (const horse of horses) {
     rows.push(
-      [horse.name, horse.runningStyle, horse.startDash, horse.horseType, horse.memo]
+      [horse.name, horse.runningStyle, horse.startDash, horse.horseType, horse.memo, horse.moveType]
         .map((cell) => escapeCsvCell(cell ?? ''))
         .join(',')
     );
@@ -189,6 +190,7 @@ function normalizeHeader(value: string): string {
 const HEADER_ALIASES: Record<keyof HorseProfileDraft, string[]> = {
   name: ['馬名', 'name', 'horsename', 'horse_name', '競走馬名'],
   runningStyle: ['脚質', 'runningstyle', 'running_style', 'style'],
+  moveType: ['進出・捲り', '進出捲り', 'movetype', 'move_type'],
   startDash: ['スタートダッシュ', 'スタート', 'startdash', 'start_dash', 'dash'],
   horseType: ['タイプ', '型', 'horsetype', 'horse_type', 'type'],
   memo: ['メモ', '備考', 'memo', 'note', 'notes'],
@@ -204,6 +206,7 @@ function looksLikeHeaderRow(normalizedCells: string[]): boolean {
     ...HEADER_ALIASES.name,
     ...HEADER_ALIASES.runningStyle,
     ...HEADER_ALIASES.startDash,
+    ...HEADER_ALIASES.moveType,
     ...HEADER_ALIASES.horseType,
     ...HEADER_ALIASES.memo,
   ]);
@@ -253,6 +256,7 @@ export function parseHorsesCsv(csvText: string, existingHorses: HorseProfile[]):
   const dashIdx = findColumnIndex(firstRowNormalized, 'startDash');
   const typeIdx = findColumnIndex(firstRowNormalized, 'horseType');
   const memoIdx = findColumnIndex(firstRowNormalized, 'memo');
+  const moveIdx = findColumnIndex(firstRowNormalized, 'moveType');
 
   const hasHeader = nameIdx !== -1;
 
@@ -273,8 +277,8 @@ export function parseHorsesCsv(csvText: string, existingHorses: HorseProfile[]):
   }
 
   const colMap = hasHeader
-    ? { name: nameIdx, runningStyle: styleIdx, startDash: dashIdx, horseType: typeIdx, memo: memoIdx }
-    : { name: 0, runningStyle: 1, startDash: 2, horseType: 3, memo: 4 };
+    ? { name: nameIdx, runningStyle: styleIdx, startDash: dashIdx, horseType: typeIdx, memo: memoIdx, moveType: moveIdx }
+    : { name: 0, runningStyle: 1, startDash: 2, horseType: 3, memo: 4, moveType: 5 };
 
   const startIndex = hasHeader ? 1 : 0;
   if (startIndex >= matrix.length) {
@@ -293,11 +297,13 @@ export function parseHorsesCsv(csvText: string, existingHorses: HorseProfile[]):
     const rawRow = matrix[i];
     const getVal = (idx: number) => (idx >= 0 && idx < rawRow.cells.length ? rawRow.cells[idx].trim() : '');
     const name = getVal(colMap.name);
+    const split = splitStyle(getVal(colMap.runningStyle), getVal(colMap.moveType));
     const draft: HorseProfileDraft = {
       name,
-      runningStyle: getVal(colMap.runningStyle),
+      runningStyle: split.style,
+      moveType: split.move,
       startDash: getVal(colMap.startDash),
-      horseType: getVal(colMap.horseType),
+      horseType: renameType(getVal(colMap.horseType)),
       memo: getVal(colMap.memo),
     };
 

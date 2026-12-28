@@ -28,7 +28,7 @@ export interface EngineAvailability {
 
 export function getEngineAvailability(): EngineAvailability {
   return {
-    formationEngineReady: false,
+    formationEngineReady: true,
     aiAnalyzerReady: false,
     animationRendererReady: false,
   };

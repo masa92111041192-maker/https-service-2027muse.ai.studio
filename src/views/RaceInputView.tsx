@@ -457,6 +457,7 @@ export function RaceInputView({
             horseName: '',
             horseId: null,
             runningStyleSnapshot: '',
+            moveTypeSnapshot: '',
             startDashSnapshot: '',
             horseTypeSnapshot: '',
             memoSnapshot: '',
@@ -470,6 +471,7 @@ export function RaceInputView({
             horseName: normalized,
             horseId: match.horse.id,
             runningStyleSnapshot: match.horse.runningStyle,
+            moveTypeSnapshot: match.horse.moveType,
             startDashSnapshot: match.horse.startDash,
             horseTypeSnapshot: match.horse.horseType,
             memoSnapshot: match.horse.memo,
@@ -481,6 +483,7 @@ export function RaceInputView({
           horseName: normalized,
           horseId: null,
           runningStyleSnapshot: '',
+          moveTypeSnapshot: '',
           startDashSnapshot: '',
           horseTypeSnapshot: '',
           memoSnapshot: '',
@@ -515,6 +518,7 @@ export function RaceInputView({
       horseNumber: Math.min(18, nextNum),
       frameNumber: calculateFrameNumber(Math.min(18, nextNum), Math.max(nextTotal, nextNum)),
       runningStyleSnapshot: '',
+      moveTypeSnapshot: '',
       startDashSnapshot: '',
       horseTypeSnapshot: '',
       memoSnapshot: '',
@@ -555,6 +559,7 @@ export function RaceInputView({
               horseName: normalized,
               horseId: match.horse.id,
               runningStyleSnapshot: match.horse.runningStyle,
+              moveTypeSnapshot: match.horse.moveType,
               startDashSnapshot: match.horse.startDash,
               horseTypeSnapshot: match.horse.horseType,
               memoSnapshot: match.horse.memo,
@@ -566,6 +571,7 @@ export function RaceInputView({
             horseName: normalized,
             horseId: null,
             runningStyleSnapshot: '',
+            moveTypeSnapshot: '',
             startDashSnapshot: '',
             horseTypeSnapshot: '',
             memoSnapshot: '',
@@ -965,6 +971,7 @@ export function RaceInputView({
               const isNamePending = Boolean(dirtyNameEntryIds[entry.id]);
               const snapshotParts = [
                 entry.runningStyleSnapshot || '脚質未設定',
+                entry.moveTypeSnapshot,
                 entry.startDashSnapshot || 'スタート未設定',
                 entry.horseTypeSnapshot || 'タイプ未設定',
               ];
@@ -1027,7 +1034,7 @@ export function RaceInputView({
                       </button>
                     ) : status === 'matched' ? (
                       <p className="text-[#1B5E3C] font-medium">
-                        照合済み · {snapshotParts.join(' · ')}
+                        照合済み · {snapshotParts.filter(Boolean).join(' · ')}
                       </p>
                     ) : status === 'ambiguous' ? (
                       <p className="text-[#B42318] font-medium">

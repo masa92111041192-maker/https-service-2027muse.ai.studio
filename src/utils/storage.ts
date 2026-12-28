@@ -1,3 +1,4 @@
+import { renameType, splitStyle } from './normalize';
 import type {
   AppPreferences,
   HorseProfile,
@@ -60,9 +61,10 @@ function sanitizeHorse(raw: unknown): HorseProfile | null {
   return {
     id,
     name,
-    runningStyle: sanitizeString(raw.runningStyle).trim(),
+    runningStyle: splitStyle(sanitizeString(raw.runningStyle)).style,
+    moveType: splitStyle(sanitizeString(raw.runningStyle), sanitizeString(raw.moveType)).move,
     startDash: sanitizeString(raw.startDash).trim(),
-    horseType: sanitizeString(raw.horseType).trim(),
+    horseType: renameType(sanitizeString(raw.horseType)),
     memo: sanitizeString(raw.memo),
     createdAt: sanitizeString(raw.createdAt, now),
     updatedAt: sanitizeString(raw.updatedAt, now),
@@ -100,9 +102,10 @@ function sanitizeRace(raw: unknown): RaceData | null {
             horseName,
             frameNumber,
             horseNumber,
-            runningStyleSnapshot: sanitizeString(entry.runningStyleSnapshot),
+            runningStyleSnapshot: splitStyle(sanitizeString(entry.runningStyleSnapshot)).style,
+            moveTypeSnapshot: splitStyle(sanitizeString(entry.runningStyleSnapshot), sanitizeString(entry.moveTypeSnapshot)).move,
             startDashSnapshot: sanitizeString(entry.startDashSnapshot),
-            horseTypeSnapshot: sanitizeString(entry.horseTypeSnapshot),
+            horseTypeSnapshot: renameType(sanitizeString(entry.horseTypeSnapshot)),
             memoSnapshot: typeof entry.memoSnapshot === 'string' ? entry.memoSnapshot : undefined,
             matchStatus,
             note: sanitizeString(entry.note),
@@ -178,7 +181,7 @@ export function loadAppData(): { data: PersistedAppData; error: string | null } 
     const preferences: AppPreferences = {
       customRunningStyles: sanitizeStringArray(prefsRaw.customRunningStyles),
       customStartDashes: sanitizeStringArray(prefsRaw.customStartDashes),
-      customHorseTypes: sanitizeStringArray(prefsRaw.customHorseTypes),
+      customHorseTypes: sanitizeStringArray(prefsRaw.customHorseTypes).filter((t) => renameType(t) === t),
     };
 
     return {

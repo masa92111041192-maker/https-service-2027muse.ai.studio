@@ -3,6 +3,7 @@ import { RotateCcw, X } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
   DEFAULT_HORSE_TYPES,
+  DEFAULT_MOVE_TYPES,
   DEFAULT_RUNNING_STYLES,
   DEFAULT_START_DASHES,
   type AppPreferences,
@@ -51,6 +52,7 @@ function buildBaseDraft(mode: 'create' | 'edit', initialHorse: HorseProfile | nu
     return {
       name: initialHorse.name,
       runningStyle: initialHorse.runningStyle,
+      moveType: initialHorse.moveType,
       startDash: initialHorse.startDash,
       horseType: initialHorse.horseType,
       memo: initialHorse.memo,
@@ -78,6 +80,7 @@ export function HorseFormSheet({
 }: HorseFormSheetProps) {
   const [name, setName] = useState('');
   const [runningStyle, setRunningStyle] = useState('');
+  const [moveType, setMoveType] = useState('');
   const [startDash, setStartDash] = useState('');
   const [horseType, setHorseType] = useState('');
   const [memo, setMemo] = useState('');
@@ -103,11 +106,12 @@ export function HorseFormSheet({
     () => ({
       name,
       runningStyle,
+      moveType,
       startDash,
       horseType,
       memo,
     }),
-    [name, runningStyle, startDash, horseType, memo]
+    [name, runningStyle, moveType, startDash, horseType, memo]
   );
 
   const isDirty = open && isHorseDraftDifferentFromBase(currentDraft, baseDraftRef.current);
@@ -185,6 +189,7 @@ export function HorseFormSheet({
     if (shouldRestore && saved) {
       setName(saved.draft.name);
       setRunningStyle(saved.draft.runningStyle);
+      setMoveType(saved.draft.moveType);
       setStartDash(saved.draft.startDash);
       setHorseType(saved.draft.horseType);
       setMemo(saved.draft.memo);
@@ -194,6 +199,7 @@ export function HorseFormSheet({
     } else {
       setName(baseDraft.name);
       setRunningStyle(baseDraft.runningStyle);
+      setMoveType(baseDraft.moveType);
       setStartDash(baseDraft.startDash);
       setHorseType(baseDraft.horseType);
       setMemo(baseDraft.memo);
@@ -362,6 +368,7 @@ export function HorseFormSheet({
     const base = baseDraftRef.current;
     setName(base.name);
     setRunningStyle(base.runningStyle);
+    setMoveType(base.moveType);
     setStartDash(base.startDash);
     setHorseType(base.horseType);
     setMemo(base.memo);
@@ -396,6 +403,7 @@ export function HorseFormSheet({
       {
         name: trimmedName,
         runningStyle: runningStyle.trim(),
+        moveType,
         startDash: startDash.trim(),
         horseType: horseType.trim(),
         memo: memo.trim(),
@@ -527,9 +535,35 @@ export function HorseFormSheet({
                     markEdited();
                     setRunningStyle(e.target.value);
                   }}
-                  placeholder="自由入力（例：好位差し、早め進出 など）"
+                  placeholder="自由入力（例：好位差し など）"
                   className="mt-2.5 w-full min-h-[48px] px-4 rounded-xl border border-[#CBD2CC] bg-white text-[#1A221E] placeholder:text-[#8E9B95] focus:outline-none focus:border-[#1B5E3C] focus:ring-2 focus:ring-[#1B5E3C]/30"
                 />
+              </div>
+
+              {/* 進出・捲り */}
+              <div>
+                <p className="block text-[14px] font-bold text-[#1A221E]">進出・捲り</p>
+                <p className="mt-0.5 text-[13px] text-[#5C6963]">脚質とは別に選びます。該当しなければ未選択のままにします。</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {DEFAULT_MOVE_TYPES.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={moveType === option}
+                      onClick={() => {
+                        markEdited();
+                        setMoveType(moveType === option ? '' : option);
+                      }}
+                      className={`min-h-[44px] px-4 rounded-xl border text-[14px] font-medium cursor-pointer ${
+                        moveType === option
+                          ? 'bg-[#1B5E3C] text-white border-[#1B5E3C]'
+                          : 'bg-[#F5F6F4] text-[#1A221E] border-[#DFE4DF]'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* スタートダッシュ */}
@@ -613,7 +647,7 @@ export function HorseFormSheet({
                     markEdited();
                     setHorseType(e.target.value);
                   }}
-                  placeholder="自由入力（例：瞬発力型、持続力型、瞬発力の運 など）"
+                  placeholder="自由入力（例：瞬発力寄り、ハマり待ち型 など）"
                   className="mt-2.5 w-full min-h-[48px] px-4 rounded-xl border border-[#CBD2CC] bg-white text-[#1A221E] placeholder:text-[#8E9B95] focus:outline-none focus:border-[#1B5E3C] focus:ring-2 focus:ring-[#1B5E3C]/30"
                 />
               </div>

@@ -1,3 +1,4 @@
+import { renameType, splitStyle } from './normalize';
 import type { HorseProfileDraft } from '../types/racing';
 
 const DRAFT_KEY_NEW = 'horseFormDraft:new';
@@ -16,6 +17,7 @@ export function createEmptyHorseDraft(): HorseProfileDraft {
   return {
     name: '',
     runningStyle: '',
+    moveType: '',
     startDash: '',
     horseType: '',
     memo: '',
@@ -44,6 +46,7 @@ export function hasAnyHorseDraftValue(draft: HorseProfileDraft): boolean {
   return (
     draft.name.trim().length > 0 ||
     draft.runningStyle.trim().length > 0 ||
+    draft.moveType.trim().length > 0 ||
     draft.startDash.trim().length > 0 ||
     draft.horseType.trim().length > 0 ||
     draft.memo.trim().length > 0
@@ -57,6 +60,7 @@ export function isHorseDraftDifferentFromBase(
   return (
     draft.name !== base.name ||
     draft.runningStyle !== base.runningStyle ||
+    draft.moveType !== base.moveType ||
     draft.startDash !== base.startDash ||
     draft.horseType !== base.horseType ||
     draft.memo !== base.memo
@@ -85,9 +89,10 @@ export function loadHorseFormDraft(
 
     const draft: HorseProfileDraft = {
       name: sanitizeString(parsed.draft.name),
-      runningStyle: sanitizeString(parsed.draft.runningStyle),
+      runningStyle: splitStyle(sanitizeString(parsed.draft.runningStyle)).style,
+      moveType: splitStyle(sanitizeString(parsed.draft.runningStyle), sanitizeString(parsed.draft.moveType)).move,
       startDash: sanitizeString(parsed.draft.startDash),
-      horseType: sanitizeString(parsed.draft.horseType),
+      horseType: renameType(sanitizeString(parsed.draft.horseType)),
       memo: sanitizeString(parsed.draft.memo),
     };
 
@@ -124,6 +129,7 @@ export function saveHorseFormDraft(
       draft: {
         name: draft.name,
         runningStyle: draft.runningStyle,
+        moveType: draft.moveType,
         startDash: draft.startDash,
         horseType: draft.horseType,
         memo: draft.memo,

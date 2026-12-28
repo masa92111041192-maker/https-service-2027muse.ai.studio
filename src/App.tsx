@@ -213,6 +213,7 @@ export default function App() {
           id: generateId('horse'),
           name: copiedName,
           runningStyle: horse.runningStyle,
+          moveType: horse.moveType,
           startDash: horse.startDash,
           horseType: horse.horseType,
           memo: horse.memo,
@@ -262,7 +263,8 @@ export default function App() {
         return {
           ...horse,
           name: draft.name,
-          runningStyle: draft.runningStyle,
+          runningStyle: draft.runningStyle || (draft.moveType ? horse.runningStyle : ''),
+          moveType: draft.moveType || horse.moveType,
           startDash: draft.startDash,
           horseType: draft.horseType,
           memo: draft.memo,

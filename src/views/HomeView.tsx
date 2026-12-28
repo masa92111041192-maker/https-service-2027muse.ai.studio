@@ -241,9 +241,10 @@ export function HomeView({
                 {recentHorses.map((horse) => {
                   const summaryParts = [
                     horse.runningStyle || '脚質未設定',
+              horse.moveType,
                     horse.startDash || 'スタート未設定',
                     horse.horseType || 'タイプ未設定',
-                  ];
+                  ].filter(Boolean);
                   return (
                     <li key={horse.id}>
                       <button

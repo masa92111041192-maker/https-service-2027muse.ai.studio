@@ -377,7 +377,7 @@ export function CsvModal({ open, horses, onImport, onExportDone, onClose }: CsvM
                                   {row.draft.name}
                                 </p>
                                 <p className="text-[12px] text-[#5C6963] truncate">
-                                  {[row.draft.runningStyle || '—', row.draft.startDash || '—', row.draft.horseType || '—'].join(' · ')}
+                                  {[row.draft.runningStyle || '—', row.draft.moveType || '—', row.draft.startDash || '—', row.draft.horseType || '—'].join(' · ')}
                                 </p>
                               </>
                             )}

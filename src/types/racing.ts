@@ -12,9 +12,10 @@ export const DEFAULT_RUNNING_STYLES = [
   '先行',
   '差し',
   '追込',
-  '進出',
-  '捲り',
 ] as const;
+
+/** 脚質とは別に持つ、道中の動き。 */
+export const DEFAULT_MOVE_TYPES = ['進出', '捲り'] as const;
 
 /** Preset start dash labels (custom strings are also supported). */
 export const DEFAULT_START_DASHES = [
@@ -28,15 +29,17 @@ export const DEFAULT_START_DASHES = [
 
 /** Preset horse type labels (freely editable by user). */
 export const DEFAULT_HORSE_TYPES = [
-  '瞬発力型',
-  '持続力型',
-  '瞬発力の運',
+  'ド瞬発力',
+  '瞬発力',
+  '瞬発力寄り',
+  'ハマり待ち型',
 ] as const;
 
 export interface HorseProfile {
   id: string;
   name: string;
   runningStyle: string;
+  moveType: string;
   startDash: string;
   horseType: string;
   memo: string;
@@ -63,6 +66,7 @@ export interface RaceEntry {
   frameNumber: number; // 枠番 1-8
   horseNumber: number; // 馬番 1-18
   runningStyleSnapshot: string;
+  moveTypeSnapshot: string;
   startDashSnapshot: string;
   horseTypeSnapshot: string;
   memoSnapshot?: string;

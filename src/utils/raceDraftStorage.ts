@@ -1,3 +1,4 @@
+import { renameType, splitStyle } from './normalize';
 import type { RaceData, RaceEntry, RaceEntryMatchStatus } from '../types/racing';
 
 const RACE_DRAFT_STORAGE_KEY = 'jra_turf_race_draft_v1';
@@ -50,9 +51,10 @@ function sanitizeDraftEntry(raw: unknown): RaceEntry | null {
     horseName: sanitizeString(raw.horseName),
     frameNumber,
     horseNumber,
-    runningStyleSnapshot: sanitizeString(raw.runningStyleSnapshot),
+    runningStyleSnapshot: splitStyle(sanitizeString(raw.runningStyleSnapshot)).style,
+    moveTypeSnapshot: splitStyle(sanitizeString(raw.runningStyleSnapshot), sanitizeString(raw.moveTypeSnapshot)).move,
     startDashSnapshot: sanitizeString(raw.startDashSnapshot),
-    horseTypeSnapshot: sanitizeString(raw.horseTypeSnapshot),
+    horseTypeSnapshot: renameType(sanitizeString(raw.horseTypeSnapshot)),
     memoSnapshot: typeof raw.memoSnapshot === 'string' ? raw.memoSnapshot : undefined,
     matchStatus,
     note: sanitizeString(raw.note),

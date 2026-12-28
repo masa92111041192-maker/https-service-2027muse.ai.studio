@@ -241,9 +241,10 @@ export function HorsesView({
           {filteredHorses.map((horse) => {
             const metaLine = [
               horse.runningStyle || '脚質未設定',
+              horse.moveType,
               horse.startDash || 'スタート未設定',
               horse.horseType || 'タイプ未設定',
-            ].join(' · ');
+            ].filter(Boolean).join(' · ');
 
             return (
               <li
