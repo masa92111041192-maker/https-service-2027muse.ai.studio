@@ -7,7 +7,7 @@ import type { RaceData, RaceEntry } from '../types/racing';
  * ここで出す数値は順序付けのための内部スコアであり、実測値・確率ではない。
  */
 
-export const ENGINE_VERSION = 'engine-v4';
+export const ENGINE_VERSION = 'engine-v5';
 
 export type FormationGroup = '逃げ候補' | '先行集団' | '中団' | '後方' | '未確認';
 
@@ -212,6 +212,33 @@ export function assessPace(
     label = 'H';
   } else if (trueEscape.length === 1 && frontCount <= 2 && competitionRisk === '低') {
     label = 'S';
+  }
+  // 単騎逃げ・息入れ・中盤ペース（暫定ロジック。実レース未検証）
+  const solo = trueEscape.length === 1;
+  const soloChance = !solo ? '低' : fastFront.length === 0 ? '高' : '中';
+  const leader = solo ? trueEscape[0].entry : null;
+  const control = leader?.paceControlSnapshot.trim() ?? '';
+  const pressedByMove = assessments.some((a) => a.moveType !== null && a.styleLabel !== '逃げ');
+
+  let breath: '高' | '中' | '低' | '未確認' = '未確認';
+  if (competitionRisk === '高') breath = '低';
+  else if (control === '落とせる') breath = competitionRisk === '低' ? '高' : '中';
+  else if (control === '一定速度') breath = competitionRisk === '低' ? '中' : '低';
+  // 捲り・進出する馬がいれば一段下げる
+  if (pressedByMove && breath !== '未確認') breath = breath === '高' ? '中' : '低';
+
+  const hasMakuri = assessments.some((a) => a.moveType === '捲り');
+  const middle = hasMakuri ? '加速' : breath === '未確認' ? '未確認' : breath === '高' ? '緩む' : '維持';
+
+  if (label === 'S' && control === '一定速度') {
+    label = 'M';
+    reasons.push('単騎でも逃げ馬が一定速度型のため、SではなくM');
+  }
+
+  reasons.push(`単騎逃げ可能性 ${soloChance}`, `息入れ ${breath}`, `中盤ペース ${middle}`);
+  for (const a of trueEscape) {
+    const record = a.entry.paceRecordSnapshot.trim() || '未確認';
+    reasons.push(`${a.entry.horseName}：M以上を先行して好走した実績 ${record}`);
   }
   reasons.push(`最終判定 ${label}（暫定ロジック、実レース未検証）`);
   return { label, reasons, competitionRisk };

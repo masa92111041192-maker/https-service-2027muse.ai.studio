@@ -53,6 +53,8 @@ function buildBaseDraft(mode: 'create' | 'edit', initialHorse: HorseProfile | nu
       name: initialHorse.name,
       runningStyle: initialHorse.runningStyle,
       moveType: initialHorse.moveType,
+      paceRecord: initialHorse.paceRecord,
+      paceControl: initialHorse.paceControl,
       startDash: initialHorse.startDash,
       horseType: initialHorse.horseType,
       memo: initialHorse.memo,
@@ -81,6 +83,8 @@ export function HorseFormSheet({
   const [name, setName] = useState('');
   const [runningStyle, setRunningStyle] = useState('');
   const [moveType, setMoveType] = useState('');
+  const [paceRecord, setPaceRecord] = useState('');
+  const [paceControl, setPaceControl] = useState('');
   const [startDash, setStartDash] = useState('');
   const [horseType, setHorseType] = useState('');
   const [memo, setMemo] = useState('');
@@ -107,11 +111,13 @@ export function HorseFormSheet({
       name,
       runningStyle,
       moveType,
+      paceRecord,
+      paceControl,
       startDash,
       horseType,
       memo,
     }),
-    [name, runningStyle, moveType, startDash, horseType, memo]
+    [name, runningStyle, moveType, paceRecord, paceControl, startDash, horseType, memo]
   );
 
   const isDirty = open && isHorseDraftDifferentFromBase(currentDraft, baseDraftRef.current);
@@ -190,6 +196,8 @@ export function HorseFormSheet({
       setName(saved.draft.name);
       setRunningStyle(saved.draft.runningStyle);
       setMoveType(saved.draft.moveType);
+      setPaceRecord(saved.draft.paceRecord);
+      setPaceControl(saved.draft.paceControl);
       setStartDash(saved.draft.startDash);
       setHorseType(saved.draft.horseType);
       setMemo(saved.draft.memo);
@@ -200,6 +208,8 @@ export function HorseFormSheet({
       setName(baseDraft.name);
       setRunningStyle(baseDraft.runningStyle);
       setMoveType(baseDraft.moveType);
+      setPaceRecord(baseDraft.paceRecord);
+      setPaceControl(baseDraft.paceControl);
       setStartDash(baseDraft.startDash);
       setHorseType(baseDraft.horseType);
       setMemo(baseDraft.memo);
@@ -369,6 +379,8 @@ export function HorseFormSheet({
     setName(base.name);
     setRunningStyle(base.runningStyle);
     setMoveType(base.moveType);
+    setPaceRecord(base.paceRecord);
+    setPaceControl(base.paceControl);
     setStartDash(base.startDash);
     setHorseType(base.horseType);
     setMemo(base.memo);
@@ -404,6 +416,8 @@ export function HorseFormSheet({
         name: trimmedName,
         runningStyle: runningStyle.trim(),
         moveType,
+        paceRecord,
+        paceControl,
         startDash: startDash.trim(),
         horseType: horseType.trim(),
         memo: memo.trim(),
@@ -556,6 +570,58 @@ export function HorseFormSheet({
                       }}
                       className={`min-h-[44px] px-4 rounded-xl border text-[14px] font-medium cursor-pointer ${
                         moveType === option
+                          ? 'bg-[#1B5E3C] text-white border-[#1B5E3C]'
+                          : 'bg-[#F5F6F4] text-[#1A221E] border-[#DFE4DF]'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* M以上のペースで先行して好走 */}
+              <div>
+                <p className="block text-[14px] font-bold text-[#1A221E]">M以上のペースで先行して好走</p>
+                <p className="mt-0.5 text-[13px] text-[#5C6963]">逃げ・先行馬の実績です。未確認なら未選択のままにします。</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {['あり', 'なし'].map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={paceRecord === option}
+                      onClick={() => {
+                        markEdited();
+                        setPaceRecord(paceRecord === option ? '' : option);
+                      }}
+                      className={`min-h-[44px] px-4 rounded-xl border text-[14px] font-medium cursor-pointer ${
+                        paceRecord === option
+                          ? 'bg-[#1B5E3C] text-white border-[#1B5E3C]'
+                          : 'bg-[#F5F6F4] text-[#1A221E] border-[#DFE4DF]'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 逃げたときのペース */}
+              <div>
+                <p className="block text-[14px] font-bold text-[#1A221E]">逃げたときのペース</p>
+                <p className="mt-0.5 text-[13px] text-[#5C6963]">自分でペースを落とせるか、一定の速度で走るタイプかを選びます。</p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {['落とせる', '一定速度'].map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={paceControl === option}
+                      onClick={() => {
+                        markEdited();
+                        setPaceControl(paceControl === option ? '' : option);
+                      }}
+                      className={`min-h-[44px] px-4 rounded-xl border text-[14px] font-medium cursor-pointer ${
+                        paceControl === option
                           ? 'bg-[#1B5E3C] text-white border-[#1B5E3C]'
                           : 'bg-[#F5F6F4] text-[#1A221E] border-[#DFE4DF]'
                       }`}

@@ -53,6 +53,8 @@ function sanitizeDraftEntry(raw: unknown): RaceEntry | null {
     horseNumber,
     runningStyleSnapshot: splitStyle(sanitizeString(raw.runningStyleSnapshot)).style,
     moveTypeSnapshot: splitStyle(sanitizeString(raw.runningStyleSnapshot), sanitizeString(raw.moveTypeSnapshot)).move,
+    paceRecordSnapshot: sanitizeString(raw.paceRecordSnapshot),
+    paceControlSnapshot: sanitizeString(raw.paceControlSnapshot),
     startDashSnapshot: sanitizeString(raw.startDashSnapshot),
     horseTypeSnapshot: renameType(sanitizeString(raw.horseTypeSnapshot)),
     memoSnapshot: typeof raw.memoSnapshot === 'string' ? raw.memoSnapshot : undefined,

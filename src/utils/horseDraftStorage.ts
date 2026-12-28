@@ -18,6 +18,8 @@ export function createEmptyHorseDraft(): HorseProfileDraft {
     name: '',
     runningStyle: '',
     moveType: '',
+    paceRecord: '',
+    paceControl: '',
     startDash: '',
     horseType: '',
     memo: '',
@@ -47,6 +49,8 @@ export function hasAnyHorseDraftValue(draft: HorseProfileDraft): boolean {
     draft.name.trim().length > 0 ||
     draft.runningStyle.trim().length > 0 ||
     draft.moveType.trim().length > 0 ||
+    draft.paceRecord.trim().length > 0 ||
+    draft.paceControl.trim().length > 0 ||
     draft.startDash.trim().length > 0 ||
     draft.horseType.trim().length > 0 ||
     draft.memo.trim().length > 0
@@ -61,6 +65,8 @@ export function isHorseDraftDifferentFromBase(
     draft.name !== base.name ||
     draft.runningStyle !== base.runningStyle ||
     draft.moveType !== base.moveType ||
+    draft.paceRecord !== base.paceRecord ||
+    draft.paceControl !== base.paceControl ||
     draft.startDash !== base.startDash ||
     draft.horseType !== base.horseType ||
     draft.memo !== base.memo
@@ -91,6 +97,8 @@ export function loadHorseFormDraft(
       name: sanitizeString(parsed.draft.name),
       runningStyle: splitStyle(sanitizeString(parsed.draft.runningStyle)).style,
       moveType: splitStyle(sanitizeString(parsed.draft.runningStyle), sanitizeString(parsed.draft.moveType)).move,
+      paceRecord: sanitizeString(parsed.draft.paceRecord),
+      paceControl: sanitizeString(parsed.draft.paceControl),
       startDash: sanitizeString(parsed.draft.startDash),
       horseType: renameType(sanitizeString(parsed.draft.horseType)),
       memo: sanitizeString(parsed.draft.memo),
@@ -130,6 +138,8 @@ export function saveHorseFormDraft(
         name: draft.name,
         runningStyle: draft.runningStyle,
         moveType: draft.moveType,
+        paceRecord: draft.paceRecord,
+        paceControl: draft.paceControl,
         startDash: draft.startDash,
         horseType: draft.horseType,
         memo: draft.memo,

@@ -40,6 +40,8 @@ export interface HorseProfile {
   name: string;
   runningStyle: string;
   moveType: string;
+  paceRecord: string;
+  paceControl: string;
   startDash: string;
   horseType: string;
   memo: string;
@@ -67,6 +69,8 @@ export interface RaceEntry {
   horseNumber: number; // 馬番 1-18
   runningStyleSnapshot: string;
   moveTypeSnapshot: string;
+  paceRecordSnapshot: string;
+  paceControlSnapshot: string;
   startDashSnapshot: string;
   horseTypeSnapshot: string;
   memoSnapshot?: string;
