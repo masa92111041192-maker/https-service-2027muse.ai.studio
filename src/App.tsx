@@ -365,6 +365,7 @@ export default function App() {
       onQuickAddHorse={openCreateHorse}
     >
       {activeScreen === 'home' && (
+        <ErrorBoundary key={'home'} title="ホーム画面でエラーが発生しました" description="一時的に画面を描画できませんでした。もう一度お試しください。">
         <HomeView
           horses={appData.horses}
           races={appData.races}
@@ -374,9 +375,11 @@ export default function App() {
           onAddHorse={openCreateHorse}
           onEditHorse={openEditHorse}
         />
+        </ErrorBoundary>
       )}
 
       {activeScreen === 'horses' && (
+        <ErrorBoundary key={'horses'} title="馬管理画面でエラーが発生しました" description="一時的に画面を描画できませんでした。もう一度お試しください。">
         <HorsesView
           horses={appData.horses}
           onAddHorse={openCreateHorse}
@@ -385,6 +388,7 @@ export default function App() {
           onRequestDelete={setHorseToDelete}
           onOpenCsv={() => setCsvOpen(true)}
         />
+        </ErrorBoundary>
       )}
 
       {activeScreen === 'race' && (
@@ -406,15 +410,19 @@ export default function App() {
       )}
 
       {activeScreen === 'analysis' && (
+        <ErrorBoundary key={'analysis'} title="分析画面でエラーが発生しました" description="一時的に画面を描画できませんでした。もう一度お試しください。">
         <AnalysisView
           horses={appData.horses}
           activeRace={activeRace}
           onNavigate={setActiveScreen}
         />
+        </ErrorBoundary>
       )}
 
       {activeScreen === 'simulation' && (
+        <ErrorBoundary key={'simulation'} title="結果画面でエラーが発生しました" description="一時的に画面を描画できませんでした。もう一度お試しください。">
         <SimulationView activeRace={activeRace} onNavigate={setActiveScreen} />
+        </ErrorBoundary>
       )}
 
       <HorseFormSheet

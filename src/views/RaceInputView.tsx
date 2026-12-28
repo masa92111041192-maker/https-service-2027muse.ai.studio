@@ -275,6 +275,8 @@ export function RaceInputView({
     setAutosavedAt(null);
     setAutosaveError(null);
     onDraftPresenceChange?.(false);
+    onNotify('新規レースの入力を開始しました。下のフォームに入力してください。');
+    document.getElementById('race-form-top')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const switchToSavedRace = (raceId: string) => {
@@ -735,7 +737,7 @@ export function RaceInputView({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* 1. Race Information */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-[#DFE4DF] p-5 space-y-4">
+        <section id="race-form-top" className="lg:col-span-5 bg-white rounded-2xl border border-[#DFE4DF] p-5 space-y-4 scroll-mt-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-[17px] font-bold text-[#1A221E]">1. レース情報</h3>
             {hasUnsavedChanges && autosavedAt ? (
