@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { getEngineAvailability } from '../services/engineContracts';
 import type { RaceData, ScreenId } from '../types/racing';
+import { ReplayPanel } from '../components/ReplayPanel';
 
 interface SimulationViewProps {
   activeRace: RaceData | null;
@@ -24,6 +25,8 @@ export function SimulationView({ activeRace, onNavigate }: SimulationViewProps) 
           隊列シミュレーションの結果とレースアニメーションを今後表示する専用画面です。
         </p>
       </div>
+
+      {activeRace && <ReplayPanel key={activeRace.id} race={activeRace} />}
 
       {/* Schematic Track Canvas Placeholder (No Fake Horse Positions) */}
       <section className="bg-white rounded-2xl border border-[#DFE4DF] overflow-hidden">
