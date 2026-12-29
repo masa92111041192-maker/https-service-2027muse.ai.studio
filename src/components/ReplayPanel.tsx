@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { RaceData } from '../types/racing';
+import { TrackView, type Pos } from './TrackView';
 
 // 展開再生。保存先は専用キーで、今あるデータには触りません。
 const KEY = 'tenkai-replay-v1';
@@ -7,13 +8,13 @@ const SCENES = ['1コーナー', '向正面', '3〜4コーナー', '直線', '�
 const PATTERNS = ['A', 'B', 'C'];
 const FRAME = ['#fff', '#fff', '#222', '#d33', '#26c', '#ec3', '#292', '#e80', '#f7a'];
 
-type Scene = { order: string[]; caption: string };
-type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]> };
+type Scene = { order: string[]; caption: string; pos?: Pos };
+type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]>; focus?: Record<string, string[]> };
 
 function load(): Store {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '');
-    return { nick: v.nick ?? {}, scenes: v.scenes ?? {} };
+    return { nick: v.nick ?? {}, scenes: v.scenes ?? {}, focus: v.focus ?? {} };
   } catch {
     return { nick: {}, scenes: {} };
   }
@@ -88,6 +89,10 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const order = scene.order.filter((id) => byId.has(id));
   const unknown = race.entries.filter((e) => !order.includes(e.id));
 
+  const focus = store.focus?.[race.id] ?? [];
+  const toggleFocus = (id: string) =>
+    save({ ...store, focus: { ...store.focus, [race.id]: focus.includes(id) ? focus.filter((x) => x !== id) : [...focus, id].slice(-3) } });
+
   const save = (next: Store) => {
     setStore(next);
     try {
@@ -102,6 +107,7 @@ export function ReplayPanel({ race }: { race: RaceData }) {
 
   const read = () =>
     update({
+      pos: {},
       order: parse(voice, race.entries.map((e) => ({
         id: e.id,
         names: [e.horseName, ...(store.nick[e.horseName] ?? '').split(/[、,\s]+/)],
@@ -111,21 +117,43 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const up = (i: number) => {
     const o = [...order];
     [o[i - 1], o[i]] = [o[i], o[i - 1]];
-    update({ order: o });
+    update({ order: o, pos: {} });
   };
 
   const btn = 'min-h-[44px] px-3 rounded-lg border border-[#DFE4DF] bg-white text-[14px] font-bold disabled:opacity-40';
   const on = ' !bg-[#1A221E] text-white';
 
+  if (playing) {
+    // 録画しやすいようにボタンは出さない。右を押すと次、左を押すと前。
+    const tap = (ev: React.MouseEvent) =>
+      setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, SCENES.length - 1));
+    return (
+      <div className="fixed inset-0 z-[100] flex flex-col gap-3 bg-[#0d1410] p-3 text-white select-none" onClick={tap}>
+        <div className="flex items-center justify-between">
+          <p className="text-[28px] font-black text-yellow-300">{SCENES[step]}</p>
+          <p className="text-[13px] font-bold text-white/80">{race.venue} 芝{race.distance}m</p>
+          <button className="px-3 py-2 text-[16px] text-white/30" onClick={(ev) => { ev.stopPropagation(); setPlaying(false); setStep(0); }} aria-label="閉じる">×</button>
+        </div>
+        <div className="flex gap-1">
+          {SCENES.map((s, i) => <span key={s} className={'h-1 flex-1 rounded ' + (i <= step ? 'bg-yellow-300' : 'bg-white/20')} />)}
+        </div>
+        <div className="flex-1 min-h-0 w-full max-w-md mx-auto">
+          <TrackView race={race} order={order} pos={scene.pos ?? {}} focus={focus} />
+        </div>
+        <p className="min-h-[96px] flex items-center justify-center whitespace-pre-wrap text-center text-[24px] font-black leading-snug">{scene.caption}</p>
+      </div>
+    );
+  }
+
   return (
     <section className="bg-white rounded-2xl border border-[#DFE4DF] p-4 space-y-3 text-[#1A221E]">
       <div className="flex gap-2 items-center justify-between">
         <p className="text-[16px] font-bold">展開再生（{race.venue} {race.distance}m）</p>
-        <button className={btn} onClick={() => { setPlaying(!playing); setStep(0); }}>
-          {playing ? '編集に戻る' : '再生する'}
+        <button className={btn} onClick={() => { setPlaying(true); setStep(0); }}>
+          再生する
         </button>
       </div>
-      {!playing && (
+      {(
         <div className="flex gap-2 flex-wrap">
           {PATTERNS.map((p) => (
             <button key={p} className={btn + (p === pattern ? on : '')} onClick={() => setPattern(p)}>{p}</button>
@@ -143,22 +171,22 @@ export function ReplayPanel({ race }: { race: RaceData }) {
             <div key={e.id} className="absolute left-2 right-2 flex items-center gap-2 h-[28px] transition-all duration-1000" style={{ top: i * 30 + 4 }}>
               <span className="w-6 h-6 rounded-full border border-black/40 text-[12px] font-bold flex items-center justify-center" style={{ background: FRAME[e.frameNumber] ?? '#fff', color: [2, 3, 4, 6].includes(e.frameNumber) ? '#fff' : '#000' }}>{e.horseNumber}</span>
               <span className="text-[14px] font-bold flex-1 truncate">{e.horseName}</span>
-              {!playing && i > 0 && <button className="px-3 text-[14px]" onClick={() => up(i)} aria-label="前へ">▲</button>}
-              {!playing && <button className="px-2 text-[14px]" onClick={() => update({ order: order.filter((x) => x !== e.id) })} aria-label="外す">×</button>}
+              <button className="px-2 text-[18px]" onClick={() => toggleFocus(e.id)} aria-label="注目">{focus.includes(e.id) ? '★' : '☆'}</button>
+              {i > 0 && <button className="px-3 text-[14px]" onClick={() => up(i)} aria-label="前へ">▲</button>}
+              <button className="px-2 text-[14px]" onClick={() => update({ order: order.filter((x) => x !== e.id) })} aria-label="外す">×</button>
             </div>
           );
         })}
       </div>
-      {playing ? (
         <>
-          <p className="min-h-[72px] whitespace-pre-wrap text-[18px] leading-relaxed">{scene.caption}</p>
-          <div className="flex gap-2">
-            <button className={btn + ' flex-1'} disabled={step === 0} onClick={() => setStep(step - 1)}>戻る</button>
-            <button className={btn + ' flex-1'} disabled={step === SCENES.length - 1} onClick={() => setStep(step + 1)}>次へ</button>
-          </div>
-        </>
-      ) : (
-        <>
+          {order.length > 0 && (
+            <div>
+              <p className="text-[13px] font-bold">指で動かして内外と間隔を調整（☆で注目馬、3頭まで）</p>
+              <div className="h-[420px] max-w-md">
+                <TrackView race={race} order={order} pos={scene.pos ?? {}} focus={focus} onMove={(pos) => update({ pos })} />
+              </div>
+            </div>
+          )}
           {unknown.length > 0 && (
             <div className="space-y-2">
               <p className="text-[13px] font-bold">場所が分からない馬（押すと最後尾に入ります）</p>
@@ -173,7 +201,7 @@ export function ReplayPanel({ race }: { race: RaceData }) {
           {error && <p className="text-[13px] text-red-700">{error}</p>}
           <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={voice} onChange={(ev) => setVoice(ev.target.value)} placeholder="例：タバルが逃げて、2番手はクロワ" />
           <button className={btn + ' w-full'} disabled={!voice.trim()} onClick={read}>この文で並べる（並び直し）</button>
-          {step > 0 && <button className={btn + ' w-full'} onClick={() => update({ order: scenes[step - 1].order })}>前の場面の並びをコピー</button>}
+          {step > 0 && <button className={btn + ' w-full'} onClick={() => update({ order: scenes[step - 1].order, pos: scenes[step - 1].pos })}>前の場面の並びをコピー</button>}
           <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={scene.caption} onChange={(ev) => update({ caption: ev.target.value })} placeholder="この場面の解説文" />
           <details>
             <summary className="text-[14px] font-bold py-2">呼び名の登録</summary>
@@ -185,7 +213,6 @@ export function ReplayPanel({ race }: { race: RaceData }) {
             ))}
           </details>
         </>
-      )}
     </section>
   );
 }
