@@ -233,7 +233,7 @@ export function assessPace(
   const solo = trueEscape.length === 1;
   const soloChance = !solo ? '低' : fastFront.length === 0 ? '高' : '中';
   const leader = solo ? trueEscape[0].entry : null;
-  const control = leader?.paceControlSnapshot.trim() ?? '';
+  const control = leader?.paceControlSnapshot?.trim() ?? '';
   // 捲る馬と、先行勢の進出だけを数える（後方からの進出は数えない）
   const pressedByMove = assessments.some(
     (a) =>
