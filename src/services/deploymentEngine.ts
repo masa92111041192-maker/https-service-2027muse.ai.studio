@@ -77,6 +77,8 @@ function scoreOf(map: Record<string, number>, label: string): number | null {
 }
 
 function styleIncludes(label: string, style: string): boolean {
+  // 「逃げ先行」のように区切りがなくても、逃げは逃げとして扱う
+  if (style === '逃げ') return label.includes('逃げ');
   return label.split(/[・/／、,\s]+/).some((part) => part === style) || label.trim() === style;
 }
 
@@ -232,13 +234,18 @@ export function assessPace(
   const soloChance = !solo ? '低' : fastFront.length === 0 ? '高' : '中';
   const leader = solo ? trueEscape[0].entry : null;
   const control = leader?.paceControlSnapshot.trim() ?? '';
-  const pressedByMove = assessments.some((a) => a.moveType !== null && a.styleLabel !== '逃げ');
+  // 捲る馬と、先行勢の進出だけを数える（後方からの進出は数えない）
+  const pressedByMove = assessments.some(
+    (a) =>
+      !styleIncludes(a.styleLabel, '逃げ') &&
+      (a.moveType === '捲り' || (a.moveType === '進出' && (a.styleScore ?? 0) >= 3.5)),
+  );
 
   let breath: '高' | '中' | '低' | '未確認' = '未確認';
   if (competitionRisk === '高') breath = '低';
   else if (control === '落とせる') breath = competitionRisk === '低' ? '高' : '中';
   else if (control === '一定速度') breath = competitionRisk === '低' ? '中' : '低';
-  // 捲り・進出する馬がいれば一段下げる
+  // 捲る馬か、先行勢に進出する馬がいれば一段下げる
   if (pressedByMove && breath !== '未確認') breath = breath === '高' ? '中' : '低';
 
   const hasMakuri = assessments.some((a) => a.moveType === '捲り');
