@@ -57,6 +57,29 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const [playing, setPlaying] = useState(false);
   const [voice, setVoice] = useState('');
   const [error, setError] = useState('');
+  const [listening, setListening] = useState(false);
+
+  const listen = () => {
+    const w = window as any;
+    const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Recognition) {
+      setError('このブラウザは音声入力に対応していません。Chromeで開いてください。');
+      return;
+    }
+    const r = new Recognition();
+    r.lang = 'ja-JP';
+    r.onresult = (ev: any) => setVoice((v) => v + ev.results[0][0].transcript);
+    r.onerror = (ev: any) =>
+      setError(
+        ev.error === 'not-allowed'
+          ? 'マイクが許可されていません。ブラウザの設定で許可してください。'
+          : '聞き取れませんでした。もう一度押して話してください。',
+      );
+    r.onend = () => setListening(false);
+    setError('');
+    setListening(true);
+    r.start();
+  };
 
   const key = `${race.id}:${pattern}`;
   const scenes = store.scenes[key] ?? blank();
@@ -146,7 +169,9 @@ export function ReplayPanel({ race }: { race: RaceData }) {
               </div>
             </div>
           )}
-          <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={voice} onChange={(ev) => setVoice(ev.target.value)} placeholder="キーボードのマイクで話す：タバルが逃げて、2番手はクロワ" />
+          <button className={btn + ' w-full'} disabled={listening} onClick={listen}>{listening ? '聞き取り中…' : '🎤話す'}</button>
+          {error && <p className="text-[13px] text-red-700">{error}</p>}
+          <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={voice} onChange={(ev) => setVoice(ev.target.value)} placeholder="例：タバルが逃げて、2番手はクロワ" />
           <button className={btn + ' w-full'} disabled={!voice.trim()} onClick={read}>この文で並べる（並び直し）</button>
           {step > 0 && <button className={btn + ' w-full'} onClick={() => update({ order: scenes[step - 1].order })}>前の場面の並びをコピー</button>}
           <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={scene.caption} onChange={(ev) => update({ caption: ev.target.value })} placeholder="この場面の解説文" />
@@ -161,7 +186,6 @@ export function ReplayPanel({ race }: { race: RaceData }) {
           </details>
         </>
       )}
-      {error && <p className="text-[13px] text-red-700">{error}</p>}
     </section>
   );
 }
