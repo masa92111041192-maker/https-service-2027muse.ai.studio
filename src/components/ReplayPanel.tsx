@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RaceData } from '../types/racing';
 import { TrackView, type Pos } from './TrackView';
+import { parsePassing } from '../utils/passing';
 
 // 展開再生。保存先は専用キーで、今あるデータには触りません。
 const KEY = 'tenkai-replay-v1';
@@ -59,6 +60,8 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const [voice, setVoice] = useState('');
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
+  const [passing, setPassing] = useState('');
+  const [notice, setNotice] = useState('');
 
   const listen = () => {
     const w = window as any;
@@ -120,6 +123,31 @@ export function ReplayPanel({ race }: { race: RaceData }) {
         names: [e.horseName, ...(store.nick[e.horseName] ?? '').split(/[、,\s]+/)],
       }))),
     });
+
+  // 行の頭の言葉で場面を決めて、まとめて並べる。解説文は残す。
+  const applyPassing = () => {
+    const heads = [/^1コーナー/, /^2コーナー|^向正面/, /^3コーナー/, /^4コーナー|^直線/, /^ゴール|^着順/];
+    const lines = passing.split('\n').map((l) => l.trim());
+    const done: string[] = [];
+    const next = scenes.map((sc, i) => {
+      const line = lines.find((l) => heads[i].test(l));
+      if (!line) return sc;
+      const spots = parsePassing(line.replace(heads[i], ''), race.direction !== '左');
+      const pos: Pos = {};
+      const ids: string[] = [];
+      for (const p of spots) {
+        const e = race.entries.find((x) => x.horseNumber === p.num);
+        if (!e || ids.includes(e.id)) continue;
+        ids.push(e.id);
+        pos[e.id] = { x: p.x, y: p.y };
+      }
+      if (!ids.length) return sc;
+      done.push(`${SCENES[i]} ${ids.length}頭`);
+      return { ...sc, order: ids, pos };
+    });
+    save({ ...store, scenes: { ...store.scenes, [key]: next } });
+    setNotice(done.length ? `並べました：${done.join('、')}` : '読み取れる行がありません。行の頭に「1コーナー」などを付けてください。');
+  };
 
   const up = (i: number) => {
     const o = [...order];
@@ -201,6 +229,12 @@ export function ReplayPanel({ race }: { race: RaceData }) {
         })}
       </div>
         <>
+          <details>
+            <summary className="text-[14px] font-bold py-2">通過順位を貼って自動で並べる（答え合わせ用）</summary>
+            <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={6} value={passing} onChange={(ev) => setPassing(ev.target.value)} placeholder={'1コーナー 8=7,3-1,2\n2コーナー …\n3コーナー …\n4コーナー …\nゴール 1,15,2'} />
+            <button className={btn + ' w-full'} disabled={!passing.trim()} onClick={applyPassing}>パターン{pattern}の全場面に並べる</button>
+            {notice && <p className="text-[13px] font-bold">{notice}</p>}
+          </details>
           {order.length > 0 && (
             <div>
               <p className="text-[13px] font-bold">指で動かして内外と間隔を調整（☆で注目馬、3頭まで）</p>
