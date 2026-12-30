@@ -62,6 +62,7 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const [listening, setListening] = useState(false);
   const [passing, setPassing] = useState('');
   const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState(false);
 
   const listen = () => {
     const w = window as any;
@@ -130,7 +131,13 @@ export function ReplayPanel({ race }: { race: RaceData }) {
     const lines = passing.split('\n').map((l) => l.trim());
     const done: string[] = [];
     const next = scenes.map((sc, i) => {
-      const line = lines.find((l) => heads[i].test(l));
+      const isCaption = (l: string) => /^[^\s:：]*解説[:：]/.test(l);
+      const note = lines.find((l) => heads[i].test(l) && isCaption(l));
+      if (note) {
+        sc = { ...sc, caption: note.replace(/^[^:：]*[:：]/, '').trim() };
+        done.push(`${SCENES[i]}の解説`);
+      }
+      const line = lines.find((l) => heads[i].test(l) && !isCaption(l));
       if (!line) return sc;
       const spots = parsePassing(line.replace(heads[i], ''), race.direction !== '左');
       const pos: Pos = {};
@@ -214,6 +221,13 @@ export function ReplayPanel({ race }: { race: RaceData }) {
         </div>
       )}
       <p className="text-[18px] font-bold">{SCENES[step]} <span className="text-[12px] text-[#5C6963]">上が前</span></p>
+      <div className="h-[420px] max-w-md">
+        <TrackView race={race} order={order} pos={scene.pos ?? {}} focus={focus} onMove={editing ? (pos) => update({ pos }) : undefined} />
+      </div>
+      {scene.caption && !editing && <p className="whitespace-pre-wrap text-[16px] font-bold">{scene.caption}</p>}
+      <button className={btn + ' w-full'} onClick={() => setEditing(!editing)}>{editing ? '編集を閉じる' : '並びを直す'}</button>
+      {editing && (
+        <>
       <div className="relative bg-[#E8F0E4] rounded-xl" style={{ height: order.length * 30 + 8 }}>
         {race.entries.filter((e) => order.includes(e.id)).map((e) => {
           const i = order.indexOf(e.id);
@@ -235,14 +249,6 @@ export function ReplayPanel({ race }: { race: RaceData }) {
             <button className={btn + ' w-full'} disabled={!passing.trim()} onClick={applyPassing}>パターン{pattern}の全場面に並べる</button>
             {notice && <p className="text-[13px] font-bold">{notice}</p>}
           </details>
-          {order.length > 0 && (
-            <div>
-              <p className="text-[13px] font-bold">指で動かして内外と間隔を調整（☆で注目馬、3頭まで）</p>
-              <div className="h-[420px] max-w-md">
-                <TrackView race={race} order={order} pos={scene.pos ?? {}} focus={focus} onMove={(pos) => update({ pos })} />
-              </div>
-            </div>
-          )}
           {unknown.length > 0 && (
             <div className="space-y-2">
               <p className="text-[13px] font-bold">場所が分からない馬（押すと最後尾に入ります）</p>
@@ -272,6 +278,8 @@ export function ReplayPanel({ race }: { race: RaceData }) {
             ))}
           </details>
         </>
+        </>
+      )}
     </section>
   );
 }
