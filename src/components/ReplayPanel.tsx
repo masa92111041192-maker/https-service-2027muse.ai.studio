@@ -9,12 +9,12 @@ const PATTERNS = ['A', 'B', 'C'];
 const FRAME = ['#fff', '#fff', '#222', '#d33', '#26c', '#ec3', '#292', '#e80', '#f7a'];
 
 type Scene = { order: string[]; caption: string; pos?: Pos };
-type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]>; focus?: Record<string, string[]> };
+type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]>; focus?: Record<string, string[]>; summary?: Record<string, { hit: string; miss: string }> };
 
 function load(): Store {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '');
-    return { nick: v.nick ?? {}, scenes: v.scenes ?? {}, focus: v.focus ?? {} };
+    return { nick: v.nick ?? {}, scenes: v.scenes ?? {}, focus: v.focus ?? {}, summary: v.summary ?? {} };
   } catch {
     return { nick: {}, scenes: {} };
   }
@@ -84,12 +84,19 @@ export function ReplayPanel({ race }: { race: RaceData }) {
 
   const key = `${race.id}:${pattern}`;
   const scenes = store.scenes[key] ?? blank();
-  const scene = scenes[step];
+  const scene = scenes[step] ?? scenes[SCENES.length - 1];
   const byId = new Map(race.entries.map((e) => [e.id, e]));
   const order = scene.order.filter((id) => byId.has(id));
   const unknown = race.entries.filter((e) => !order.includes(e.id));
 
   const focus = store.focus?.[race.id] ?? [];
+  // ゴールの次に出す「まとめ」。何も書いていなければ出さない。
+  const summary = store.summary?.[key] ?? { hit: '', miss: '' };
+  const hasSummary = Boolean(summary.hit.trim() || summary.miss.trim());
+  const last = SCENES.length - (hasSummary ? 0 : 1);
+  const isSummary = step === SCENES.length;
+  const setSummary = (patch: Partial<typeof summary>) =>
+    save({ ...store, summary: { ...store.summary, [key]: { ...summary, ...patch } } });
   const toggleFocus = (id: string) =>
     save({ ...store, focus: { ...store.focus, [race.id]: focus.includes(id) ? focus.filter((x) => x !== id) : [...focus, id].slice(-3) } });
 
@@ -126,21 +133,36 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   if (playing) {
     // 録画しやすいようにボタンは出さない。右を押すと次、左を押すと前。
     const tap = (ev: React.MouseEvent) =>
-      setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, SCENES.length - 1));
+      setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, last));
     return (
       <div className="fixed inset-0 z-[100] flex flex-col gap-3 bg-[#0d1410] p-3 text-white select-none" onClick={tap}>
         <div className="flex items-center justify-between">
-          <p className="text-[28px] font-black text-yellow-300">{SCENES[step]}</p>
+          <p className="text-[28px] font-black text-yellow-300">{isSummary ? 'まとめ' : SCENES[step]}</p>
           <p className="text-[13px] font-bold text-white/80">{race.venue} 芝{race.distance}m</p>
           <button className="px-3 py-2 text-[16px] text-white/30" onClick={(ev) => { ev.stopPropagation(); setPlaying(false); setStep(0); }} aria-label="閉じる">×</button>
         </div>
         <div className="flex gap-1">
-          {SCENES.map((s, i) => <span key={s} className={'h-1 flex-1 rounded ' + (i <= step ? 'bg-yellow-300' : 'bg-white/20')} />)}
+          {(hasSummary ? [...SCENES, 'まとめ'] : SCENES).map((s, i) => <span key={s} className={'h-1 flex-1 rounded ' + (i <= step ? 'bg-yellow-300' : 'bg-white/20')} />)}
         </div>
-        <div className="flex-1 min-h-0 w-full max-w-md mx-auto">
-          <TrackView race={race} order={order} pos={scene.pos ?? {}} focus={focus} />
-        </div>
-        <p className="min-h-[96px] flex items-center justify-center whitespace-pre-wrap text-center text-[24px] font-black leading-snug">{scene.caption}</p>
+        {isSummary ? (
+          <div className="flex-1 flex flex-col justify-center gap-6 w-full max-w-md mx-auto">
+            {([['合ってた点', summary.hit, 'text-yellow-300'], ['ズレた点', summary.miss, 'text-sky-300']] as const)
+              .filter(([, text]) => text.trim())
+              .map(([title, text, color]) => (
+                <div key={title} className="rounded-xl bg-[#1b5230] p-4">
+                  <p className={'text-[26px] font-black ' + color}>{title}</p>
+                  <p className="mt-2 whitespace-pre-wrap text-[22px] font-bold leading-snug">{text}</p>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 min-h-0 w-full max-w-md mx-auto">
+              <TrackView race={race} order={order} pos={scene.pos ?? {}} focus={focus} />
+            </div>
+            <p className="min-h-[96px] flex items-center justify-center whitespace-pre-wrap text-center text-[24px] font-black leading-snug">{scene.caption}</p>
+          </>
+        )}
       </div>
     );
   }
@@ -203,6 +225,9 @@ export function ReplayPanel({ race }: { race: RaceData }) {
           <button className={btn + ' w-full'} disabled={!voice.trim()} onClick={read}>この文で並べる（並び直し）</button>
           {step > 0 && <button className={btn + ' w-full'} onClick={() => update({ order: scenes[step - 1].order, pos: scenes[step - 1].pos })}>前の場面の並びをコピー</button>}
           <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={scene.caption} onChange={(ev) => update({ caption: ev.target.value })} placeholder="この場面の解説文" />
+          <p className="text-[13px] font-bold">まとめ（ゴールの次に出ます）</p>
+          <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={summary.hit} onChange={(ev) => setSummary({ hit: ev.target.value })} placeholder="合ってた点" />
+          <textarea className="w-full border rounded-lg p-2 text-[16px]" rows={3} value={summary.miss} onChange={(ev) => setSummary({ miss: ev.target.value })} placeholder="ズレた点" />
           <details>
             <summary className="text-[14px] font-bold py-2">呼び名の登録</summary>
             {race.entries.map((e) => (
