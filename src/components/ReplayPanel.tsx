@@ -187,7 +187,10 @@ export function ReplayPanel({ race }: { race: RaceData }) {
     return (
       <div className="fixed inset-0 z-[100] flex flex-col gap-3 bg-[#0d1410] p-3 text-white select-none" onClick={tap}>
         {!isSummary && (
-          <div className="pointer-events-none absolute left-3 top-[42%] z-10 -translate-y-1/2 rounded-full bg-black/60 px-2 py-1 text-[15px] font-black text-yellow-300">上↑</div>
+          <div className="pointer-events-none absolute left-3 top-[42%] z-10 flex -translate-y-1/2 flex-col items-center rounded-2xl bg-black/60 px-2 py-2 font-black text-yellow-300">
+            <span className="text-[48px] leading-none">↑</span>
+            <span className="text-[16px] leading-tight">上</span>
+          </div>
         )}
         <div className="flex items-center justify-between">
           <p className="text-[28px] font-black text-yellow-300">{isSummary ? 'まとめ' : SCENES[step]}</p>
