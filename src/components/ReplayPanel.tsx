@@ -10,9 +10,10 @@ const PATTERNS = ['A', 'B', 'C'];
 const FRAME = ['#fff', '#fff', '#222', '#d33', '#26c', '#ec3', '#292', '#e80', '#f7a'];
 
 // 録画用の自動再生。場面ごとの秒数（1コーナー, 向正面, 3〜4コーナー, 直線, ゴール）。
-// B・Cは向正面から始め、最初の1秒は編集で切る。
-const AUTO_A = [4, 4, 4, 5, 5];
-const AUTO_BC = [0, 1, 4, 5, 4];
+// 最終版: Aは4・4・3・5・ゴール6秒、B・Cは3〜4コーナーから3・直線5・ゴール5秒。
+// ゴールは自動で止まらないので、録画側で秒数分映して止める。
+const AUTO_A = [4, 4, 3, 5, 6];
+const AUTO_BC = [0, 0, 3, 5, 5];
 
 type Scene = { order: string[]; caption: string; pos?: Pos };
 type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]>; focus?: Record<string, string[]>; summary?: Record<string, { hit: string; miss: string }> };
@@ -224,7 +225,7 @@ export function ReplayPanel({ race }: { race: RaceData }) {
           <button className={btn} onClick={() => { setAuto(false); setPlaying(true); setStep(0); }}>
             再生する
           </button>
-          <button className={btn} onClick={() => { setAuto(true); setPlaying(true); setStep(pattern === 'A' ? 0 : 1); }}>
+          <button className={btn} onClick={() => { setAuto(true); setPlaying(true); setStep(pattern === 'A' ? 0 : 2); }}>
             自動再生
           </button>
         </div>
