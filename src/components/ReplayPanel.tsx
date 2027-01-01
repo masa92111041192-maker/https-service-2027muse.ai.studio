@@ -186,6 +186,9 @@ export function ReplayPanel({ race }: { race: RaceData }) {
       auto ? (setPlaying(false), setAuto(false), setStep(0)) : setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, last));
     return (
       <div className="fixed inset-0 z-[100] flex flex-col gap-3 bg-[#0d1410] p-3 text-white select-none" onClick={tap}>
+        {!isSummary && (
+          <div className="pointer-events-none absolute left-3 top-[42%] z-10 -translate-y-1/2 rounded-full bg-black/60 px-2 py-1 text-[15px] font-black text-yellow-300">上↑</div>
+        )}
         <div className="flex items-center justify-between">
           <p className="text-[28px] font-black text-yellow-300">{isSummary ? 'まとめ' : SCENES[step]}</p>
           <p className="text-[13px] font-bold text-white/80">{race.venue} 芝{race.distance}m</p>
