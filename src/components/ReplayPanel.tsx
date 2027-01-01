@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { RaceData } from '../types/racing';
 import { TrackView, type Pos } from './TrackView';
 import { parsePassing } from '../utils/passing';
@@ -8,6 +8,11 @@ const KEY = 'tenkai-replay-v1';
 const SCENES = ['1コーナー', '向正面', '3〜4コーナー', '直線', 'ゴール'];
 const PATTERNS = ['A', 'B', 'C'];
 const FRAME = ['#fff', '#fff', '#222', '#d33', '#26c', '#ec3', '#292', '#e80', '#f7a'];
+
+// 録画用の自動再生。場面ごとの秒数（1コーナー, 向正面, 3〜4コーナー, 直線, ゴール）。
+// B・Cは向正面から始め、最初の1秒は編集で切る。
+const AUTO_A = [4, 4, 4, 5, 5];
+const AUTO_BC = [0, 1, 4, 5, 4];
 
 type Scene = { order: string[]; caption: string; pos?: Pos };
 type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]>; focus?: Record<string, string[]>; summary?: Record<string, { hit: string; miss: string }> };
@@ -57,12 +62,21 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const [pattern, setPattern] = useState('A');
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [auto, setAuto] = useState(false);
   const [voice, setVoice] = useState('');
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
   const [passing, setPassing] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(false);
+
+  // 自動再生中は時間で次の場面へ。ゴールで止まる。
+  useEffect(() => {
+    if (!playing || !auto || step >= SCENES.length - 1) return;
+    const sec = (pattern === 'A' ? AUTO_A : AUTO_BC)[step];
+    const timer = window.setTimeout(() => setStep(step + 1), sec * 1000);
+    return () => window.clearTimeout(timer);
+  }, [playing, auto, step, pattern]);
 
   const listen = () => {
     const w = window as any;
@@ -168,13 +182,13 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   if (playing) {
     // 録画しやすいようにボタンは出さない。右を押すと次、左を押すと前。
     const tap = (ev: React.MouseEvent) =>
-      setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, last));
+      auto ? (setPlaying(false), setAuto(false), setStep(0)) : setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, last));
     return (
       <div className="fixed inset-0 z-[100] flex flex-col gap-3 bg-[#0d1410] p-3 text-white select-none" onClick={tap}>
         <div className="flex items-center justify-between">
           <p className="text-[28px] font-black text-yellow-300">{isSummary ? 'まとめ' : SCENES[step]}</p>
           <p className="text-[13px] font-bold text-white/80">{race.venue} 芝{race.distance}m</p>
-          <button className="px-3 py-2 text-[16px] text-white/30" onClick={(ev) => { ev.stopPropagation(); setPlaying(false); setStep(0); }} aria-label="閉じる">×</button>
+          <button className={'px-3 py-2 text-[16px] text-white/30' + (auto ? ' invisible' : '')} onClick={(ev) => { ev.stopPropagation(); setPlaying(false); setStep(0); }} aria-label="閉じる">×</button>
         </div>
         <div className="flex gap-1">
           {(hasSummary ? [...SCENES, 'まとめ'] : SCENES).map((s, i) => <span key={s} className={'h-1 flex-1 rounded ' + (i <= step ? 'bg-yellow-300' : 'bg-white/20')} />)}
@@ -206,9 +220,14 @@ export function ReplayPanel({ race }: { race: RaceData }) {
     <section className="bg-white rounded-2xl border border-[#DFE4DF] p-4 space-y-3 text-[#1A221E]">
       <div className="flex gap-2 items-center justify-between">
         <p className="text-[16px] font-bold">展開再生（{race.venue} {race.distance}m）</p>
-        <button className={btn} onClick={() => { setPlaying(true); setStep(0); }}>
-          再生する
-        </button>
+        <div className="flex gap-2">
+          <button className={btn} onClick={() => { setAuto(false); setPlaying(true); setStep(0); }}>
+            再生する
+          </button>
+          <button className={btn} onClick={() => { setAuto(true); setPlaying(true); setStep(pattern === 'A' ? 0 : 1); }}>
+            自動再生
+          </button>
+        </div>
       </div>
       {(
         <div className="flex gap-2 flex-wrap">
