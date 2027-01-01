@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RaceData, RaceEntry } from '../types/racing';
 
 export type Pos = Record<string, { x: number; y: number }>;
@@ -27,6 +27,37 @@ export function TrackView({ race, order, pos, focus, onMove }: {
   };
   const entries = race.entries.filter((e: RaceEntry) => order.includes(e.id));
 
+  // 場面が変わったら、前の隊列から今の隊列へ短く補間してつなぐ。
+  // 向正面の縦長から3〜4コーナーの横並びへ「別の図に飛ぶ」見え方を避けるため。
+  const target: Pos = {};
+  for (const e of entries) target[e.id] = at(e.id);
+  const targetKey = entries.map((e) => e.id + ':' + target[e.id].x.toFixed(1) + ',' + target[e.id].y.toFixed(1)).join('|');
+  const [shown, setShown] = useState<Pos>(target);
+  const shownRef = useRef<Pos>(target);
+  useEffect(() => {
+    if (onMove) { shownRef.current = target; setShown(target); return; }
+    const from = shownRef.current;
+    const start = performance.now();
+    const dur = 1600;
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / dur);
+      const k = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const next: Pos = {};
+      for (const e of entries) {
+        const a = from[e.id] ?? target[e.id];
+        const b = target[e.id];
+        next[e.id] = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+      }
+      shownRef.current = next;
+      setShown(next);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetKey, Boolean(onMove)]);
+
   return (
     <div ref={box} className="relative w-full h-full overflow-hidden rounded-xl select-none"
       style={{ background: 'repeating-linear-gradient(180deg,#1f5c33 0 40px,#1b5230 40px 80px)' }}>
@@ -37,11 +68,11 @@ export function TrackView({ race, order, pos, focus, onMove }: {
         </>
       )}
       {entries.map((e) => {
-        const p = at(e.id);
+        const p = shown[e.id] ?? at(e.id);
         const hot = focus.includes(e.id);
         return (
           <div key={e.id}
-            className={'absolute -translate-x-1/2 -translate-y-1/2 ' + (onMove ? 'touch-none' : 'transition-all duration-[1400ms] ease-in-out')}
+            className={'absolute -translate-x-1/2 -translate-y-1/2 ' + (onMove ? 'touch-none' : '')}
             style={{ left: p.x + '%', top: p.y + '%', zIndex: hot ? 2 : 1 }}
             onPointerDown={(ev) => ev.currentTarget.setPointerCapture(ev.pointerId)}
             onPointerMove={(ev) => drag(e.id, ev)}>
