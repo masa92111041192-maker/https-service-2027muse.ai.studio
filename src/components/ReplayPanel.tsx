@@ -14,6 +14,8 @@ const FRAME = ['#fff', '#fff', '#222', '#d33', '#26c', '#ec3', '#292', '#e80', '
 // ゴールは自動で止まらないので、録画側で秒数分映して止める。
 const AUTO_A = [4, 4, 3, 5, 6];
 const AUTO_BC = [0, 0, 3, 5, 5];
+// B・Cで分かれ目が向正面から早い場合: 向正面3・3〜4角3・直線4・ゴール3秒（13秒）。
+const AUTO_BC_EARLY = [0, 3, 3, 4, 3];
 
 type Scene = { order: string[]; caption: string; pos?: Pos };
 type Store = { nick: Record<string, string>; scenes: Record<string, Scene[]>; focus?: Record<string, string[]>; summary?: Record<string, { hit: string; miss: string }> };
@@ -64,6 +66,7 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [autoEarly, setAutoEarly] = useState(false);
   const [voice, setVoice] = useState('');
   const [error, setError] = useState('');
   const [listening, setListening] = useState(false);
@@ -74,10 +77,10 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   // 自動再生中は時間で次の場面へ。ゴールで止まる。
   useEffect(() => {
     if (!playing || !auto || step >= SCENES.length - 1) return;
-    const sec = (pattern === 'A' ? AUTO_A : AUTO_BC)[step];
+    const sec = (pattern === 'A' ? AUTO_A : autoEarly ? AUTO_BC_EARLY : AUTO_BC)[step];
     const timer = window.setTimeout(() => setStep(step + 1), sec * 1000);
     return () => window.clearTimeout(timer);
-  }, [playing, auto, step, pattern]);
+  }, [playing, auto, autoEarly, step, pattern]);
 
   const listen = () => {
     const w = window as any;
@@ -183,7 +186,7 @@ export function ReplayPanel({ race }: { race: RaceData }) {
   if (playing) {
     // 録画しやすいようにボタンは出さない。右を押すと次、左を押すと前。
     const tap = (ev: React.MouseEvent) =>
-      auto ? (setPlaying(false), setAuto(false), setStep(0)) : setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, last));
+      auto ? (setPlaying(false), setAuto(false), setAutoEarly(false), setStep(0)) : setStep(ev.clientX < window.innerWidth / 3 ? Math.max(step - 1, 0) : Math.min(step + 1, last));
     return (
       <div className="fixed inset-0 z-[100] flex flex-col gap-3 bg-[#0d1410] p-3 text-white select-none" onClick={tap}>
         {!isSummary && (
@@ -231,9 +234,14 @@ export function ReplayPanel({ race }: { race: RaceData }) {
           <button className={btn} onClick={() => { setAuto(false); setPlaying(true); setStep(0); }}>
             再生する
           </button>
-          <button className={btn} onClick={() => { setAuto(true); setPlaying(true); setStep(pattern === 'A' ? 0 : 2); }}>
+          <button className={btn} onClick={() => { setAuto(true); setAutoEarly(false); setPlaying(true); setStep(pattern === 'A' ? 0 : 2); }}>
             自動再生
           </button>
+          {pattern !== 'A' && (
+            <button className={btn} onClick={() => { setAuto(true); setAutoEarly(true); setPlaying(true); setStep(1); }}>
+              自動再生（向正面から）
+            </button>
+          )}
         </div>
       </div>
       {(
